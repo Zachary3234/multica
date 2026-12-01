@@ -45,6 +45,9 @@ func flattenContent(msgType, rawContent string) string {
 	case "sticker":
 		return "[Sticker]"
 	case "interactive":
+		if text := extractCardContent(rawContent); text != "" {
+			return text
+		}
 		return "[interactive card]"
 	case "share_chat":
 		return "[Shared Chat]"
@@ -247,4 +250,40 @@ func flattenPostParagraphWithMedia(spans []larkPostSpan, mediaMarker func(larkMe
 		}
 	}
 	return strings.Join(parts, " ")
+}
+
+// extractCardContent reads only visible card elements, never action values.
+func extractCardContent(raw string) string {
+	var card struct {
+		Body     struct{ Elements []json.RawMessage }
+		Elements []json.RawMessage
+	}
+	if json.Unmarshal([]byte(raw), &card) != nil {
+		return ""
+	}
+	elements := card.Elements
+	if len(card.Body.Elements) > 0 {
+		elements = card.Body.Elements
+	}
+	var parts []string
+	for _, raw := range elements {
+		var e struct {
+			Content string
+			Text    struct{ Content string }
+		}
+		if json.Unmarshal(raw, &e) != nil {
+			continue
+		}
+		text := e.Content
+		if text == "" {
+			text = e.Text.Content
+		}
+		if strings.Contains(text, "请升级至最新版本客户端") {
+			return ""
+		}
+		if strings.TrimSpace(text) != "" {
+			parts = append(parts, text)
+		}
+	}
+	return strings.Join(parts, "\n")
 }

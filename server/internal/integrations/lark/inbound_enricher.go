@@ -460,7 +460,7 @@ func (e *inboundEnricher) fetchRecentItems(ctx context.Context, creds Installati
 		// The Bot's markdown replies are sent as schema-2.0 interactive
 		// cards, which flatten to a zero-signal "[interactive card]"
 		// placeholder — drop them rather than render noise (#5835).
-		if it.SenderType == "app" && it.MessageType == "interactive" {
+		if it.SenderType == "app" && it.MessageType == "interactive" && extractCardContent(it.Content) == "" {
 			continue
 		}
 		if inThread {
@@ -561,7 +561,7 @@ func classifyRecentContextFetchError(err error) recentContextFetchClassification
 	switch {
 	case strings.Contains(msg, "missing chat_id") || strings.Contains(msg, "missing chat id"):
 		return recentContextFetchClassification{category: recentContextFailureChannelUnbound}
-	case containsAny(msg, "code=99991002", "code=230001", "no permission", "permission denied", "insufficient permissions", "forbidden", "http 403"):
+	case containsAny(msg, "code=230027", "lack of necessary permissions", "code=99991002", "code=230001", "no permission", "permission denied", "insufficient permissions", "forbidden", "http 403"):
 		return recentContextFetchClassification{category: recentContextFailurePermissionDenied}
 	case containsAny(msg, "code=230110", "code=230011", "code=230050", "deleted", "recalled", "not visible", "invisible"):
 		return recentContextFetchClassification{category: recentContextFailureMessageDeleted}
@@ -583,7 +583,7 @@ func classifyRecentContextFetchError(err error) recentContextFetchClassification
 
 func classifyRecentContextAPIError(code int, msg string) recentContextFetchClassification {
 	switch {
-	case code == 99991002 || code == 230001:
+	case code == 230027 || code == 99991002 || code == 230001:
 		return recentContextFetchClassification{category: recentContextFailurePermissionDenied}
 	case code == 230110 || code == 230011 || code == 230050:
 		return recentContextFetchClassification{category: recentContextFailureMessageDeleted}

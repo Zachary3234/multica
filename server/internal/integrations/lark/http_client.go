@@ -640,6 +640,7 @@ func (c *httpAPIClient) GetMessage(ctx context.Context, creds InstallationCreden
 	}
 	q := url.Values{}
 	q.Set("user_id_type", "open_id")
+	q.Set("card_msg_content_type", "user_card_content")
 	path := "/open-apis/im/v1/messages/" + url.PathEscape(messageID) + "?" + q.Encode()
 
 	var resp struct {
@@ -712,6 +713,7 @@ func (c *httpAPIClient) ListChatMessages(ctx context.Context, creds Installation
 	q.Set("sort_type", "ByCreateTimeDesc")
 	q.Set("page_size", strconv.Itoa(size))
 	q.Set("user_id_type", "open_id")
+	q.Set("card_msg_content_type", "user_card_content")
 	path := "/open-apis/im/v1/messages?" + q.Encode()
 
 	var resp struct {
