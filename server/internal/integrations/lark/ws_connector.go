@@ -361,6 +361,23 @@ func (c *WSLongConnConnector) Run(ctx context.Context, inst Installation, emit E
 
 		// Data frames: hand the (possibly reassembled) JSON payload to
 		// the decoder, emit if it resolved to a message, and ACK back.
+		if PeekEventType(payload) == "card.action.trigger" {
+			action, err := decodeCardAction(payload)
+			if werr := c.writeFrame(&writeMu, conn, NewAckFrame(frame, true)); werr != nil {
+				return fmt.Errorf("card action ack: %w", werr)
+			}
+			log.Info("lark card action acknowledged", "event_id", action.EventID)
+			if err != nil {
+				log.Warn("invalid card action", "err", err)
+				continue
+			}
+			go func(a CardAction) {
+				if _, err := emit(ctx, a.input()); err != nil {
+					log.Error("card action dispatch failed", "event_id", a.EventID, "err", err)
+				}
+			}(action)
+			continue
+		}
 		msg, ok, derr := c.cfg.FrameDecoder.Decode(payload, inst)
 		if derr != nil {
 			log.Warn("lark ws connector: frame decode failed",
