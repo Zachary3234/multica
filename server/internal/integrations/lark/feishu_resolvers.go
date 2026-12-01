@@ -326,6 +326,9 @@ func (r *feishuTypingNotifier) OnIngested(ctx context.Context, inst engine.Resol
 		return
 	}
 	lm, _ := larkMsgFromRaw(msg)
+	if lm.EventType == "card.action.trigger" {
+		return
+	}
 	r.mgr.Add(ctx, larkInst, sessionID, msg.MessageID, lm.CreateTime, chatMessageID)
 }
 

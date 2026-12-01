@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -73,6 +74,11 @@ func (m *TypingIndicatorManager) Reconcile(ctx context.Context, sessionID pgtype
 }
 
 func (m *TypingIndicatorManager) cleanupReaction(ctx context.Context, row db.ChannelTypingReaction) {
+	if row.Attempts >= 3 || strings.HasPrefix(row.ChannelMessageID, "card-action:") {
+		m.log.Warn("lark typing: abandoning invalid or exhausted cleanup", "cleanup_id", uuidString(row.ID))
+		_ = m.queries.AcknowledgeChannelTypingReactionCleanup(ctx, db.AcknowledgeChannelTypingReactionCleanupParams{ID: row.ID, ReactionID: row.ReactionID})
+		return
+	}
 	var snapshot Installation
 	if err := json.Unmarshal(row.InstallationSnapshot, &snapshot); err != nil {
 		m.log.Warn("lark typing: read cleanup snapshot", "err", err)
