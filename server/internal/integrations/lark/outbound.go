@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -687,6 +688,9 @@ func topicSendWithoutTrigger(b ChatSessionBinding) bool {
 }
 
 func threadReplyTarget(binding ChatSessionBinding) ReplyTarget {
+	if strings.HasPrefix(binding.LastMessageID.String, "card-action:") {
+		return ReplyTarget{}
+	}
 	if !binding.LastMessageID.Valid || binding.LastMessageID.String == "" {
 		return ReplyTarget{}
 	}
